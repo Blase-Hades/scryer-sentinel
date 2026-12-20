@@ -1,0 +1,25 @@
+services:
+  scryer-sentinel:
+    build: .
+    container_name: scryer-sentinel
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      PUID: "99"
+      PGID: "100"
+      DRY_RUN: "true"
+      QBIT_URL: http://qbittorrent:8080
+      SCRYER_URL: http://scryer:8080
+      STATE_PATH: /config/state.json
+    volumes:
+      - ./config:/config
+      # Required for orphaned identical-content cleanup. Mount read-only.
+      # - /mnt/user/media:/data:ro
+    networks:
+      - media
+
+networks:
+  media:
+    external: true
+    name: media

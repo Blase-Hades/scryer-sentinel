@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "scryer-sentinel"
+version = "0.1.0"
+description = "Scryer Sentinel: Dockerized poller that cleans stalled Scryer torrents and identical-content import blocks"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+  "requests>=2.32.0",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.0.0",
+]
+
+[project.scripts]
+scryer-sentinel = "scryer_sentinel.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["scryer_sentinel*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
