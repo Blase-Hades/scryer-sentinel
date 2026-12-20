@@ -7,6 +7,7 @@ name = "scryer-sentinel"
 version = "0.1.0"
 description = "Scryer Sentinel: Dockerized poller that cleans stalled Scryer torrents and identical-content import blocks"
 readme = "README.md"
+license = { text = "MIT" }
 requires-python = ">=3.12"
 dependencies = [
   "requests>=2.32.0",

@@ -152,3 +152,7 @@ pytest
 - Stalled untracked downloads are incomplete, so live cleanup deletes their files.
 - Mount `MEDIA_ROOT` read-only (`/data:ro`). The cleaner only reads file sizes.
 - Leave `CLEAN_ORPHANED_IMPORT_BLOCKED=false` until dry-run logs show the orphaned identical-content items and the on-disk file checks.
+
+## License
+
+MIT — see [LICENSE](LICENSE).
