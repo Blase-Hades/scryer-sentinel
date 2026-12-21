@@ -21,7 +21,7 @@ COMPLETED_STATES = {
     "stoppedUP",
 }
 STOPPED_SEED_STATES = {"pausedUP", "stoppedUP"}
-DOWNLOADING_STATES = {"downloading", "forcedDL", "metaDL", "stalledDL"}
+DOWNLOADING_STATES = {"downloading", "forcedDL", "metaDL", "forcedMetaDL", "stalledDL"}
 
 
 @dataclass(frozen=True)

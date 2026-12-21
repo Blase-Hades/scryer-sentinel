@@ -2,7 +2,7 @@
 
 `scryer-sentinel` is a lightweight Dockerized poller for an Unraid `media` network. It watches Scryer (`http://scryer:8080`) and qBittorrent (`http://qbittorrent:8080`) and cleans two failure modes:
 
-1. Torrents stuck in `metaDL` or `stalledDL` past a timeout.
+1. Torrents stuck in `metaDL`/`forcedMetaDL` or `stalledDL`/`forcedDL` (when making no progress) past a timeout.
 2. Scryer `import_blocked` items whose reason is `destination exists with identical contents` after a hardlink lands on Unraid `/mnt/user`.
 
 The service defaults to `DRY_RUN=true`. In that mode it logs every planned action and never mutates qBittorrent or Scryer.
@@ -15,9 +15,10 @@ This is a backend CLI/service. It has no web UI.
 
 - Logs into the qBittorrent Web API and keeps torrents in `SCRYER_CATEGORIES` (default `movie,series,anime`).
 - Records the first time a torrent looks stuck in `/config/state.json`, so timeouts survive container restarts.
-- `metaDL` uses `META_DL_TIMEOUT_MINUTES` (default 30).
-- `stalledDL`, or a `downloading` torrent with 0 progress or speed below `MIN_SPEED_BYTES_PER_SEC`, uses `STALLED_DL_TIMEOUT_MINUTES` (default 60).
-- The stuck timer resets whenever torrent progress advances.
+- `metaDL` and `forcedMetaDL` use `META_DL_TIMEOUT_MINUTES` (default 30). Force-started metadata fetches stay in `forcedMetaDL` in qBittorrent and never flip to `metaDL`.
+- `stalledDL`, a `forcedDL` torrent with `dlspeed == 0` (including partial progress), or a `downloading`/`forcedDL` torrent with 0 progress or speed below `MIN_SPEED_BYTES_PER_SEC`, uses `STALLED_DL_TIMEOUT_MINUTES` (default 60). Force-started downloads stay in `forcedDL` even when stalled, so zero speed is treated as stuck without waiting for a `stalledDL` transition.
+- An actively downloading `forcedDL` torrent (`dlspeed > 0`) is not treated as stalled.
+- The stuck timer resets whenever torrent progress advances, or when a previously stalled `forcedDL` resumes downloading.
 - After the timeout:
   - If Scryer tracks the hash, the cleaner calls Scryer GraphQL to mark the download failed (blocklist) and remove it, then triggers a fresh search when `BLOCKLIST_AND_RESEARCH=true`.
   - Otherwise it deletes the incomplete torrent from qBittorrent with `deleteFiles=true`.
@@ -103,9 +104,9 @@ If Scryer or qBittorrent use different container names, point `SCRYER_URL` and `
 | `SCRYER_API_KEY` | empty | Scryer API key |
 | `SCRYER_API_KEY_HEADER` | `Authorization` | `Authorization` sends `Bearer <key>`. `X-Api-Key` sends the raw key. `both` sends both headers |
 | `SCRYER_CATEGORIES` | `movie,series,anime` | qBittorrent categories to watch |
-| `META_DL_TIMEOUT_MINUTES` | `30` | Timeout for `metaDL` |
-| `STALLED_DL_TIMEOUT_MINUTES` | `60` | Timeout for stalled downloads |
-| `MIN_SPEED_BYTES_PER_SEC` | `0` | Downloading torrents slower than this count as stalled. `0` only treats stalled state or 0 progress as stuck |
+| `META_DL_TIMEOUT_MINUTES` | `30` | Timeout for `metaDL` and `forcedMetaDL` |
+| `STALLED_DL_TIMEOUT_MINUTES` | `60` | Timeout for stalled downloads (`stalledDL`, stalled `forcedDL`, and 0-progress / below-floor downloads) |
+| `MIN_SPEED_BYTES_PER_SEC` | `0` | Downloading torrents slower than this count as stalled. `0` treats `stalledDL`, stalled `forcedDL` (`dlspeed == 0`), or 0 progress as stuck |
 | `BLOCKLIST_AND_RESEARCH` | `true` | After a tracked stall, ask Scryer to search again |
 | `REQUIRE_SEED_GOAL_MET` | `true` | Identical-content cleanup waits for seed goal or paused/stopped seeding |
 | `IMPORT_BLOCKED_DELETE_FILES` | `false` | Whether identical-content cleanup deletes torrent files |
